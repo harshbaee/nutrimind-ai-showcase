@@ -1,6 +1,6 @@
 # NutriMind: nutrition on a budget
 
-**Internship project, 2026.** A full-stack nutrition and food-budget app with machine-learning models I trained myself. It finds cheaper foods that do the same job, plans a day of real meals inside a budget, and answers questions about the user's own food.
+**Personal project, 2026.** A full-stack nutrition and food-budget app with machine-learning models I trained myself. It finds cheaper foods that do the same job, plans a day of real meals inside a budget, and answers questions about the user's own food.
 
 ![React](https://img.shields.io/badge/React_19-20232A?logo=react&logoColor=61DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
@@ -20,7 +20,7 @@
 | | |
 |---|---|
 | **Project** | NutriMind, a web app for eating enough protein on a food budget |
-| **Context** | Internship project |
+| **Context** | Personal project, built on my own |
 | **Timeline** | May to December 2026 |
 | **What I did** | Product and design, frontend, backend, data, optimisation, machine learning, security |
 | **Scale** | A React app with 4 screens, a FastAPI backend with 9 API groups, 3 trained models, 58 automated tests |
