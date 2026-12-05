@@ -1,6 +1,6 @@
 # NutriMind: nutrition on a budget
 
-**Personal project, 2026.** A full-stack nutrition and food-budget app. It finds cheaper foods that do the same job, plans a day or a week of real meals inside a budget, and answers questions about the user's own food. Models I trained read food photos and find foods; OpenAI's GPT answers questions and plans the week, from the user's own data only.
+**Personal project, 2026.** A full-stack nutrition and food-budget app. It finds cheaper foods that do the same job, plans a day or a week of real meals inside a budget, and answers questions about the user's own food. Models I trained read food photos and find foods. For now, OpenAI's GPT answers questions and plans the week, from the user's own data only. GPT is temporary: our own model is in training to take over (see [GPT is temporary](#gpt-is-temporary-our-own-model-is-in-training)).
 
 ![React](https://img.shields.io/badge/React_19-20232A?logo=react&logoColor=61DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
@@ -26,7 +26,7 @@
 | **Context** | Personal project, built on my own |
 | **Timeline** | May to December 2026 |
 | **What I did** | Product and design, frontend, backend, data, optimisation, machine learning, GPT features, testing, security |
-| **Scale** | A React app with 4 screens, a FastAPI backend with 9 API groups, 3 trained models (a fourth in training), GPT in 3 features, 72 backend tests and 6 browser tests |
+| **Scale** | A React app with 4 screens, a FastAPI backend with 9 API groups, 3 trained models (a fourth in training), GPT in 3 features for now, 73 backend tests and 6 browser tests |
 
 ## The problem
 
@@ -39,7 +39,7 @@ Calorie trackers count what you eat; budgeting apps count what you spend. Nobody
 - **Plan my week.** GPT splits the week into seven day briefs, the seven days are planned at the same time, and checks in code judge the week for budget, protein and variety. Days that fail are redone, and whatever is still wrong is shown, not hidden.
 - **Swaps that save.** Cheaper foods of the same kind that your diet allows, compared on the price of 100 g and the protein in it.
 - **Log a meal** from a photo, which our own model recognises, or from a food search, where our own models find the candidates and GPT re-ranks them.
-- **Ask the coach.** GPT answers questions about your day, meals, spending and pantry by calling read-only tools over your own data, and cites them. It tells you that your question goes to OpenAI. Without GPT, our own trained coach answers.
+- **Ask the coach.** For now, GPT answers questions about your day, meals, spending and pantry by calling read-only tools over your own data, and cites them. It tells you that your question goes to OpenAI. Without GPT, our own trained coach answers, and our next coach is in training to replace GPT.
 - **Progress:** the last 30 days against your goals, a spending forecast, streaks and challenges.
 
 ## Screenshots
@@ -61,7 +61,7 @@ Calorie trackers count what you eat; budgeting apps count what you spend. Nobody
 - **Frontend:** React 19 and TanStack Start, with two designs side by side. The newer one has GSAP animations and a phone layout with a tab bar.
 - **Backend:** FastAPI, SQLAlchemy and PostgreSQL. It covers accounts, per-user pantries, meal logging, barcode lookup, recommendations, analytics, the coach and the week planner.
 - **Meal planning as an optimisation problem:** OR-Tools CP-SAT chooses dishes and portion sizes. It must stay inside the budget and hit the calorie and protein targets, with no protein food twice in a day. A day is planned in about a second.
-- **GPT where it helps, with checks in code:**
+- **GPT for now, with checks in code** (temporary: see [GPT is temporary](#gpt-is-temporary-our-own-model-is-in-training)):
   - **The coach** calls seven read-only tools: today, the week, the pantry, swaps, plan a day, meal totals and food lookup. The tools read only the logged-in user's data and never write, and the coach is told to quote figures only from them.
   - **Food search:** our fine-tuned retriever and keyword search (BM25) find 20 candidates, and GPT re-ranks them within 8 seconds.
   - **The week planner is multi-agent:** a GPT planner writes seven day briefs (a budget, foods to use and foods to avoid). Seven workers plan the days at the same time with the optimiser. A judge, made of rule checks and then a GPT review, sends failing days back up to twice.
@@ -74,7 +74,7 @@ Calorie trackers count what you eat; budgeting apps count what you spend. Nobody
   - a check on every request that users only reach their own data;
   - a limited database login, and an API that only answers our own site.
 - **Testing:**
-  - 72 backend tests, run against a throwaway database;
+  - 73 backend tests, run against a throwaway database;
   - 6 Playwright browser tests of the main goals: sign up, the pantry, logging a meal, planning a day and a week, and asking the coach;
   - a GPT browser test agent: given a goal in plain words, it picks one action at a time, and code checks whether the goal was met;
   - GitHub Actions runs the backend tests, the type-check, the build and the browser tests on every push;
@@ -103,17 +103,48 @@ The coach's questions are synthetic (built from templates over real food data, w
 
 These are 99 synthetic held-out questions, so the 95% intervals are wide (about ±10 points) and overlap. The sample suggests a gain but doesn't prove it. No answer stated a figure that wasn't in its sources. Our own coach still wins on "is this high in protein?" questions (86% against 52%), because the app settles those in code.
 
-### In training: our own tool-calling coach
+## GPT is temporary: our own model is in training
 
-Coach version 5 is Qwen2.5-0.5B with a LoRA, trained on the GTX 1650 to call the same seven tools as GPT. It could then take over the coach with a settings change and no hosted AI. Its 6,000 training conversations are synthetic, built from templates over the app's real tools, never from GPT's answers. It replaces GPT only if it reaches a fixed bar on held-out test questions:
+GPT is a stand-in until our own model is trained. Every GPT call goes through one module, using OpenAI's chat API with tool calls, and llama.cpp's server speaks the same API. So our own model can take over with a change of settings and no code changes, once it scores well enough on held-out data. The coach goes first. Each GPT feature has its own model settings, so the others can follow the same way, one at a time.
+
+### How we train it to answer like GPT
+
+Coach version 5 learns the coach's job the way GPT does it in the app: read the question, call the right tools, and answer from what they return.
+
+- **The same tools.** The seven tools GPT uses are frozen as "tool contract version 1", so the training data and the app can't drift apart.
+- **Training data from the app, not from GPT.**
+  - Made-up accounts live in a throwaway database, each with a pantry of real products and prices, goals, meals and spending.
+  - The app's own tools produce the tool results, and the answers are built from those results, so every figure is right by construction.
+  - GPT's answers are never used for training. All of it is synthetic.
+  - 6,000 conversations for training, 300 for validation and 500 for test, over 500, 25 and 41 accounts. Accounts and question wordings are kept apart between the three, so the test asks in words the model never saw, about people it never met.
+- **12 kinds of question:** protein, calories or budget left today; the week's spending; the best protein per euro; the most of a nutrient; planning a day; meal totals; food lookups; swaps; off-topic questions, which it declines; and medical ones, which it refers to a professional.
+- **The model:** Qwen2.5-0.5B-Instruct with a LoRA adapter, trained on a GTX 1650 laptop GPU with 4 GB.
+  - Each conversation is written in the model's own chat template, with the tools in the system turn, as llama.cpp's server expects.
+  - The model learns only from its own turns: its tool calls and its answers.
+  - If a 1.5B model fits in 4 GB with a 4-bit LoRA, it's tried next, and whichever scores higher on validation is kept.
+
+### How we tune it
+
+Settings are chosen by how well the model does the job, not by its loss.
+
+1. **Baseline:** the untuned model is scored first.
+2. **Sweep:** three learning rates (1e-4, 2e-4, 3e-4) and two LoRA ranks (16, 32), one epoch each on the same 1,500 conversations.
+3. **Scoring:** after each epoch, the model answers 120 validation conversations at temperature 0, in two steps: its first tool call from the question, then its answer from the real tool results. Both steps are scored with the same rules as the final test.
+4. **Full run:** the best setting trains on all 6,000 conversations for 3 epochs, and the best epoch is kept.
+5. **Fixed settings:** each update sees 16 conversations, with a 5% warm-up, LoRA alpha at twice the rank, and 0.05 dropout.
+6. **Test:** the kept model is exported to an 8-bit GGUF file for llama.cpp. It answers the held-out test conversations at temperature 0, through the app's own coach loop and with the same checks as GPT.
+
+### When it takes over
+
+It replaces GPT as the coach once, on the held-out test, it gets:
 
 - the right first tool 95% of the time;
 - fully right 90% of the time;
-- no number outside the tool results;
+- no number that isn't in the tool results;
 - 95% of off-topic questions declined and medical ones referred;
-- an answer in under 10 seconds on a laptop CPU.
+- a median answer under 10 seconds on the app laptop's CPU.
 
-For scale, on 152 synthetic test questions GPT is fully right 69.1% of the time. The version 4 coach, never trained to call tools, is fully right 6.6% of the time. Results will follow when training ends.
+For scale, on 152 synthetic test questions GPT is fully right 69.1% of the time. The version 4 coach, never trained to call tools, is fully right 6.6% of the time. Until our model clears the bar, the coach stays on GPT, with today's local coach as the fallback. Results will be published here when training ends.
 
 ## How it fits together
 
@@ -130,7 +161,8 @@ flowchart TD
     C --> G[(PostgreSQL)]
     D --> G
     T --> G
-    E -->|answers| P["OpenAI GPT"]
+    E -->|answers| P["OpenAI GPT<br/>for now"]
+    E -.->|in training| V["Our tool-calling coach<br/>replaces GPT"]
     W -->|plans and judges| P
     F -->|re-ranks| P
     E -->|without GPT| H[Our trained models]
