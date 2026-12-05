@@ -1,6 +1,6 @@
 # NutriMind: nutrition on a budget
 
-**Personal project, 2026.** A full-stack nutrition and food-budget app with machine-learning models I trained myself. It finds cheaper foods that do the same job, plans a day of real meals inside a budget, and answers questions about the user's own food.
+**Personal project, 2026.** A full-stack nutrition and food-budget app. It finds cheaper foods that do the same job, plans a day or a week of real meals inside a budget, and answers questions about the user's own food. Models I trained read food photos and find foods; OpenAI's GPT answers questions and plans the week, from the user's own data only.
 
 ![React](https://img.shields.io/badge/React_19-20232A?logo=react&logoColor=61DAFB)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
@@ -9,6 +9,9 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
 ![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?logo=pytorch&logoColor=white)
 ![OR-Tools](https://img.shields.io/badge/OR--Tools-4285F4?logo=google&logoColor=white)
+![OpenAI GPT](https://img.shields.io/badge/OpenAI_GPT-412991?logo=openai&logoColor=white)
+![Playwright](https://img.shields.io/badge/Playwright-2EAD33?logo=playwright&logoColor=white)
+![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?logo=githubactions&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
 
 **[Live preview](https://harshbaee.github.io/nutrimind-ai-showcase/)** · The source code is private; this repository shows the project.
@@ -22,8 +25,8 @@
 | **Project** | NutriMind, a web app for eating enough protein on a food budget |
 | **Context** | Personal project, built on my own |
 | **Timeline** | May to December 2026 |
-| **What I did** | Product and design, frontend, backend, data, optimisation, machine learning, security |
-| **Scale** | A React app with 4 screens, a FastAPI backend with 9 API groups, 3 trained models, 58 automated tests |
+| **What I did** | Product and design, frontend, backend, data, optimisation, machine learning, GPT features, testing, security |
+| **Scale** | A React app with 4 screens, a FastAPI backend with 9 API groups, 3 trained models (a fourth in training), GPT in 3 features, 72 backend tests and 6 browser tests |
 
 ## The problem
 
@@ -31,62 +34,106 @@ Calorie trackers count what you eat; budgeting apps count what you spend. Nobody
 
 ## The solution
 
-- **A pantry with real prices.** Products and nutrition come from Open Food Facts. Each price is the median of what shoppers recorded on Open Prices over the past year.
-- **Plan my day.** Enter calories, protein, a budget and meals per day. NutriMind picks real dishes from your pantry, like lentil dal with rice, pasta with tuna and tomatoes or eggs on toast, in normal portions, and writes the shopping list. Choose the cheapest day, or one that spends about two thirds of the budget on better food.
-- **Swaps that save.** Cheaper foods of the same kind, compared on the price of 100 g and the protein in it.
-- **Log a meal** from a photo or by searching for a food.
-- **Ask the coach** about your day, meals, spending and pantry. It cites its sources and says "I don't know from your data" rather than make up a number.
-- **Progress:** weekly analytics, a spending forecast, streaks and challenges.
+- **A pantry with real prices.** Products and nutrition come from Open Food Facts, by search or barcode. Each price is the median of what shoppers recorded on Open Prices over the past year.
+- **Plan my day.** Enter calories, protein, a budget and meals per day. NutriMind picks real dishes from your pantry, like oats with skyr and a scoop of whey, lentil bolognese or tofu with rice and peas, in normal portions, and writes the shopping list. Choose the cheapest day, or one that spends about two thirds of the budget on better food.
+- **Plan my week.** GPT splits the week into seven day briefs, the seven days are planned at the same time, and checks in code judge the week for budget, protein and variety. Days that fail are redone, and whatever is still wrong is shown, not hidden.
+- **Swaps that save.** Cheaper foods of the same kind that your diet allows, compared on the price of 100 g and the protein in it.
+- **Log a meal** from a photo, which our own model recognises, or from a food search, where our own models find the candidates and GPT re-ranks them.
+- **Ask the coach.** GPT answers questions about your day, meals, spending and pantry by calling read-only tools over your own data, and cites them. It tells you that your question goes to OpenAI. Without GPT, our own trained coach answers.
+- **Progress:** the last 30 days against your goals, a spending forecast, streaks and challenges.
 
 ## Screenshots
 
-| Plan a day inside your budget | Ask the coach |
+| Plan a day inside your budget | Plan a week, judged by checks in code |
 |---|---|
-| ![A planned day of four meals and its shopping list](screenshots/plan.png) | ![The coach ranking the pantry by protein](screenshots/coach.png) |
+| ![A planned day of three meals with 179 g of protein for €8.36, and its shopping list](screenshots/plan.png) | ![A week planned by GPT and seven workers, with the judge's checks: two passed, two failed](screenshots/week-plan.png) |
 
-| Today | Pantry | On a phone |
-|---|---|---|
-| ![Today's protein and budget](screenshots/today.png) | ![The pantry ranked by protein per euro](screenshots/pantry.png) | ![Today on a phone](screenshots/phone-today.png) |
+| Ask the coach | Pantry |
+|---|---|
+| ![The GPT coach answering from the pantry, with its sources](screenshots/coach.png) | ![The pantry ranked by protein per euro](screenshots/pantry.png) |
+
+| Today | On a phone |
+|---|---|
+| ![Today's protein, calories and budget](screenshots/today.png) | ![Today on a phone](screenshots/phone-today.png) |
 
 ## What I built
 
 - **Frontend:** React 19 and TanStack Start, with two designs side by side. The newer one has GSAP animations and a phone layout with a tab bar.
-- **Backend:** FastAPI, SQLAlchemy and PostgreSQL. It covers accounts, per-user pantries, meal logging, barcode lookup, recommendations, analytics and the coach.
+- **Backend:** FastAPI, SQLAlchemy and PostgreSQL. It covers accounts, per-user pantries, meal logging, barcode lookup, recommendations, analytics, the coach and the week planner.
 - **Meal planning as an optimisation problem:** OR-Tools CP-SAT chooses dishes and portion sizes. It must stay inside the budget and hit the calorie and protein targets, with no protein food twice in a day. A day is planned in about a second.
+- **GPT where it helps, with checks in code:**
+  - **The coach** calls seven read-only tools: today, the week, the pantry, swaps, plan a day, meal totals and food lookup. The tools read only the logged-in user's data and never write, and the coach is told to quote figures only from them.
+  - **Food search:** our fine-tuned retriever and keyword search (BM25) find 20 candidates, and GPT re-ranks them within 8 seconds.
+  - **The week planner is multi-agent:** a GPT planner writes seven day briefs (a budget, foods to use and foods to avoid). Seven workers plan the days at the same time with the optimiser. A judge, made of rule checks and then a GPT review, sends failing days back up to twice.
+  - **One gateway:** every GPT call goes through one module, and every GPT step falls back to working without it.
 - **Real-world data:** nutrition from Open Food Facts and USDA FoodData Central, and prices as medians of a year of Open Prices records.
-- **Machine learning:** three models, trained on a laptop GPU (GTX 1650) and run on a CPU-only laptop with ONNX Runtime and llama.cpp. Results are below.
+- **Machine learning:** three models in the app, trained on a laptop GPU (GTX 1650) and run on a CPU-only laptop with ONNX Runtime and llama.cpp. A fourth, our own tool-calling coach, is in training. Results are below.
 - **Security:**
   - scrypt password hashing, and an account lock after five wrong passwords;
   - hashed login tokens that expire;
   - a check on every request that users only reach their own data;
   - a limited database login, and an API that only answers our own site.
-- **Testing:** 58 automated API tests, run against a throwaway database.
+- **Testing:**
+  - 72 backend tests, run against a throwaway database;
+  - 6 Playwright browser tests of the main goals: sign up, the pantry, logging a meal, planning a day and a week, and asking the coach;
+  - a GPT browser test agent: given a goal in plain words, it picks one action at a time, and code checks whether the goal was met;
+  - GitHub Actions runs the backend tests, the type-check, the build and the browser tests on every push;
+  - a day of using the app by hand as a gym-goer (see what I learned, below).
 
 ## Results
 
-Every model number below comes from data the model never trained on, next to a baseline.
+Every number below comes from data the model never trained on, next to a baseline.
+
+### Our trained models
 
 | Model | Job | Result | Baseline |
 |---|---|---|---|
 | Food photo classifier: EfficientNet-B0, then fine-tuned DINOv2 when unsure | Photo to dish (Food-101, 101 dishes) | **94.0% top-1** on the 25,250-photo test split, 77 ms per photo on a laptop CPU | 74.2%: a linear layer on frozen ImageNet features |
 | Food search retriever: fine-tuned bge-small | Text to food (USDA FoodData Central) | **35.2% recall@10** on real alternate food names | BM25 19.7%, the untuned model 27.9% |
-| Coach: Qwen2.5-0.5B with a LoRA | Answers from the user's own figures, with citations | **95.6% fully right** on 500 test questions; refuses 97.4% of unanswerable ones | The untuned model: 19.6% |
+| Coach without GPT: Qwen2.5-0.5B with a LoRA | Answers from the user's own figures, with citations | **95.6% fully right** on 500 test questions; refuses 97.4% of unanswerable ones | The untuned model: 19.6% |
 
 The coach's questions are synthetic (built from templates over real food data, with made-up users), and it was scored on a held-out split of them. The photo and search results are on real data.
+
+### Search and answers with GPT (end-to-end RAG)
+
+| | Our search and coach | Hybrid search, GPT re-ranking, GPT answers |
+|---|---|---|
+| The right food among the 4 sources | 71.8% | **80.0%** |
+| Answers correct | 60.0% | **68.2%** |
+
+These are 99 synthetic held-out questions, so the 95% intervals are wide (about ±10 points) and overlap. The sample suggests a gain but doesn't prove it. No answer stated a figure that wasn't in its sources. Our own coach still wins on "is this high in protein?" questions (86% against 52%), because the app settles those in code.
+
+### In training: our own tool-calling coach
+
+Coach version 5 is Qwen2.5-0.5B with a LoRA, trained on the GTX 1650 to call the same seven tools as GPT. It could then take over the coach with a settings change and no hosted AI. Its 6,000 training conversations are synthetic, built from templates over the app's real tools, never from GPT's answers. It replaces GPT only if it reaches a fixed bar on held-out test questions:
+
+- the right first tool 95% of the time;
+- fully right 90% of the time;
+- no number outside the tool results;
+- 95% of off-topic questions declined and medical ones referred;
+- an answer in under 10 seconds on a laptop CPU.
+
+For scale, on 152 synthetic test questions GPT is fully right 69.1% of the time. The version 4 coach, never trained to call tools, is fully right 6.6% of the time. Results will follow when training ends.
 
 ## How it fits together
 
 ```mermaid
 flowchart TD
     A["Web app<br/>Today, Plan, Pantry, Progress"] --> B["API server<br/>checks the login and that the data is yours"]
-    B --> C[Meal planner]
+    B --> C["Day planner<br/>OR-Tools"]
+    B --> W["Week planner<br/>GPT planner, 7 workers, judge"]
     B --> D[Swaps and tips]
     B --> E[Coach]
     B --> F[Photo and food search]
+    W --> C
+    E --> T["Read-only tools<br/>the user's own data"]
     C --> G[(PostgreSQL)]
     D --> G
-    E --> G
-    E --> H[Trained models]
+    T --> G
+    E -->|answers| P["OpenAI GPT"]
+    W -->|plans and judges| P
+    F -->|re-ranks| P
+    E -->|without GPT| H[Our trained models]
     F --> H
     F --> I["Open Food Facts and Open Prices"]
 ```
@@ -96,6 +143,9 @@ flowchart TD
 - **Real prices change the answer.** With made-up prices, a €50 budget and a €500 budget gave the same plan. Real Open Prices medians made the swaps and plans believable.
 - **"Optimal" isn't "edible."** The first planner reached its targets with 800 g of tomatoes for lunch. Modelling meals as real dishes with normal portions fixed it, and the constraints turned out to matter more than the solver.
 - **Small models need guard rails.** A 0.5-billion-parameter model quotes numbers well but compares them badly, so comparisons and rankings are settled in code, and the model learned to refuse rather than guess.
+- **GPT is a part, not the whole app.** It's good at reading a question and choosing what to look up, so it calls tools to get the figures, which come from code. Every GPT step has a time limit and a fallback, and its tools can only read the user's own data.
+- **A judge must say what it couldn't fix.** The week planner's checks catch days short of protein and dishes repeated too often, and send them back. When a tight budget still leaves a day short, the page says so.
+- **Test it as a user.** I used the app for a day as a gym-goer: groceries with prices, custom dishes, a protein shake and twenty questions to the coach. That found bugs the tests missed: a vegetarian told to swap salmon for tuna, "log a meal" still suggested after four meals, and a coach that offered to log meals it can't log. The main fixes came with new tests.
 - **Measure on held-out data.** Each model was compared with a simple baseline on data it never saw. That showed where the real gains were: photos 94.0% against 74.2%.
 - **Security is a list of small checks.** It took logins, ownership checks on every request, a limited database account and a locked-down database server.
 
@@ -106,7 +156,7 @@ flowchart TD
 | May 2026 | Project set up |
 | October 2026 | Backend: nutrition, recommendations, meal-plan optimisation, behaviour analytics, forecasting, gamification, coach |
 | November 2026 | Accounts, per-user pantries, barcode scanning, Open Prices, the four-screen app; three models trained and running in the app |
-| December 2026 | New design, real-price demo pantry, dish-based planner, security hardening, this showcase |
+| December 2026 | New design, real-price demo pantry, dish-based planner, security hardening, this showcase. Then the GPT coach with read-only tools, GPT re-ranking with a RAG evaluation, the multi-agent week planner, browser tests and CI. Our own tool-calling coach is in training |
 
 ## About this repository
 
