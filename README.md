@@ -26,7 +26,7 @@
 | **Context** | Personal project, built on my own |
 | **Timeline** | May to December 2026 |
 | **What I did** | Product and design, frontend, backend, data, optimisation, machine learning, GPT features, testing, security |
-| **Scale** | A React app with 4 screens, a FastAPI backend with 9 API groups, 3 trained models (a fourth in training), GPT in 3 features for now, 81 backend tests and 6 browser tests |
+| **Scale** | A React app with 4 screens, a FastAPI backend with 9 API groups, 3 trained models (a fourth in training), GPT in 3 features for now, 84 backend tests and 6 browser tests |
 
 ## The problem
 
@@ -76,7 +76,7 @@ Calorie trackers count what you eat; budgeting apps count what you spend. Nobody
   - a check on every request that users only reach their own data;
   - a limited database login, and an API that only answers our own site.
 - **Testing:**
-  - 81 backend tests, run against a throwaway database;
+  - 84 backend tests, run against a throwaway database;
   - 6 Playwright browser tests of the main goals: sign up, the pantry, logging a meal, planning a day and a week, and asking the coach;
   - a GPT browser test agent: given a goal in plain words, it picks one action at a time, and code checks whether the goal was met;
   - GitHub Actions runs the backend tests, the type-check, the build and the browser tests on every push;
@@ -179,7 +179,7 @@ flowchart TD
 - **Small models need guard rails.** A 0.5-billion-parameter model quotes numbers well but compares them badly, so comparisons and rankings are settled in code, and the model learned to refuse rather than guess.
 - **GPT is a part, not the whole app.** It's good at reading a question and choosing what to look up, so it calls tools to get the figures, which come from code. Every GPT step has a time limit and a fallback, and its tools can only read the user's own data.
 - **Hard limits belong in code.** On a tight budget, GPT's split of the week often left a day short of protein, and the judge's redo rounds couldn't catch up. Sharing the protein foods out in code made every day of the demo week reach 90% of its protein goal, on every run. Letting a food come back a third time in a different dish helped too. When a pantry can't reach the goal at all, the page says so.
-- **Test it as a user.** I used the app for a day as a gym-goer: groceries with prices, custom dishes, a protein shake and twenty questions to the coach. That found bugs the tests missed: a vegetarian told to swap salmon for tuna, "log a meal" still suggested after four meals, and a coach that offered to log meals it can't log. Later, seven made-up profiles, from a vegan student on €25 a week to a bulker on five meals, found more. A student eating two meals a day was stuck at 1,750 of 2,000 kcal, because portions were sized for three meals. A week with nothing planned still said "Passed". Goals of 900,000 kcal were accepted. The main fixes came with new tests.
+- **Test it as a user.** I used the app for a day as a gym-goer: groceries with prices, custom dishes, a protein shake and twenty questions to the coach. That found bugs the tests missed: a vegetarian told to swap salmon for tuna, "log a meal" still suggested after four meals, and a coach that offered to log meals it can't log. Later, seven made-up profiles, from a vegan student on €25 a week to a bulker on five meals, found more. A student eating two meals a day was stuck at 1,750 of 2,000 kcal, because portions were sized for three meals. A week with nothing planned still said "Passed". Goals of 900,000 kcal were accepted. A second round found pasta sauce planned as the pasta, rice milk as the rice, and German foods like "Brokkoli" left out of plans. The main fixes came with new tests.
 - **Measure on held-out data.** Each model was compared with a simple baseline on data it never saw. That showed where the real gains were: photos 94.0% against 74.2%.
 - **Security is a list of small checks.** It took logins, ownership checks on every request, a limited database account and a locked-down database server.
 
