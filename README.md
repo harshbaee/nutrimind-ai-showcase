@@ -26,7 +26,7 @@
 | **Context** | Personal project, built on my own |
 | **Timeline** | May to December 2026 |
 | **What I did** | Product and design, frontend, backend, data, optimisation, machine learning, GPT features, testing, security |
-| **Scale** | A React app with 4 screens, a FastAPI backend with 9 API groups, 3 trained models (a fourth in training), GPT in 3 features for now, 73 backend tests and 6 browser tests |
+| **Scale** | A React app with 4 screens, a FastAPI backend with 9 API groups, 3 trained models (a fourth in training), GPT in 3 features for now, 75 backend tests and 6 browser tests |
 
 ## The problem
 
@@ -36,7 +36,7 @@ Calorie trackers count what you eat; budgeting apps count what you spend. Nobody
 
 - **A pantry with real prices.** Products and nutrition come from Open Food Facts, by search or barcode. Each price is the median of what shoppers recorded on Open Prices over the past year.
 - **Plan my day.** Enter calories, protein, a budget and meals per day. NutriMind picks real dishes from your pantry, like oats with skyr and a scoop of whey, lentil bolognese or tofu with rice and peas, in normal portions, and writes the shopping list. Choose the cheapest day, or one that spends about two thirds of the budget on better food.
-- **Plan my week.** GPT splits the week into seven day briefs, the seven days are planned at the same time, and checks in code judge the week for budget, protein and variety. Days that fail are redone, and whatever is still wrong is shown, not hidden.
+- **Plan my week.** GPT splits the week into seven day briefs, the seven days are planned at the same time, and checks in code judge the week for budget, protein and variety. Code shares the protein foods out between the days, so every day can reach its protein goal. Days that fail are redone, and whatever is still wrong is shown, not hidden.
 - **Swaps that save.** Cheaper foods of the same kind that your diet allows, compared on the price of 100 g and the protein in it.
 - **Log a meal** from a photo, which our own model recognises, or from a food search, where our own models find the candidates and GPT re-ranks them.
 - **Ask the coach.** For now, GPT answers questions about your day, meals, spending and pantry by calling read-only tools over your own data, and cites them. It tells you that your question goes to OpenAI. Without GPT, our own trained coach answers, and our next coach is in training to replace GPT.
@@ -46,7 +46,7 @@ Calorie trackers count what you eat; budgeting apps count what you spend. Nobody
 
 | Plan a day inside your budget | Plan a week, judged by checks in code |
 |---|---|
-| ![A planned day of three meals with 179 g of protein for €8.36, and its shopping list](screenshots/plan.png) | ![A week planned by GPT and seven workers, with the judge's checks: two passed, two failed](screenshots/week-plan.png) |
+| ![A planned day of three meals with 179 g of protein for €8.36, and its shopping list](screenshots/plan.png) | ![A planned week and the judge's four checks, all passed](screenshots/week-plan.png) |
 
 | Ask the coach | Pantry |
 |---|---|
@@ -65,6 +65,8 @@ Calorie trackers count what you eat; budgeting apps count what you spend. Nobody
   - **The coach** calls seven read-only tools: today, the week, the pantry, swaps, plan a day, meal totals and food lookup. The tools read only the logged-in user's data and never write, and the coach is told to quote figures only from them.
   - **Food search:** our fine-tuned retriever and keyword search (BM25) find 20 candidates, and GPT re-ranks them within 8 seconds.
   - **The week planner is multi-agent:** a GPT planner writes seven day briefs (a budget, foods to use and foods to avoid). Seven workers plan the days at the same time with the optimiser. A judge, made of rule checks and then a GPT review, sends failing days back up to twice.
+    - Code decides which protein foods each day may use, in a snake draft that keeps to the variety rules. A day short of protein gets the foods and budget the rest of the week leaves, and may have a food a third time in a different dish.
+    - If GPT's split still leaves a day short of protein, the week is split again in code.
   - **One gateway:** every GPT call goes through one module, and every GPT step falls back to working without it.
 - **Real-world data:** nutrition from Open Food Facts and USDA FoodData Central, and prices as medians of a year of Open Prices records.
 - **Machine learning:** three models in the app, trained on a laptop GPU (GTX 1650) and run on a CPU-only laptop with ONNX Runtime and llama.cpp. A fourth, our own tool-calling coach, is in training. Results are below.
@@ -74,7 +76,7 @@ Calorie trackers count what you eat; budgeting apps count what you spend. Nobody
   - a check on every request that users only reach their own data;
   - a limited database login, and an API that only answers our own site.
 - **Testing:**
-  - 73 backend tests, run against a throwaway database;
+  - 75 backend tests, run against a throwaway database;
   - 6 Playwright browser tests of the main goals: sign up, the pantry, logging a meal, planning a day and a week, and asking the coach;
   - a GPT browser test agent: given a goal in plain words, it picks one action at a time, and code checks whether the goal was met;
   - GitHub Actions runs the backend tests, the type-check, the build and the browser tests on every push;
@@ -176,7 +178,7 @@ flowchart TD
 - **"Optimal" isn't "edible."** The first planner reached its targets with 800 g of tomatoes for lunch. Modelling meals as real dishes with normal portions fixed it, and the constraints turned out to matter more than the solver.
 - **Small models need guard rails.** A 0.5-billion-parameter model quotes numbers well but compares them badly, so comparisons and rankings are settled in code, and the model learned to refuse rather than guess.
 - **GPT is a part, not the whole app.** It's good at reading a question and choosing what to look up, so it calls tools to get the figures, which come from code. Every GPT step has a time limit and a fallback, and its tools can only read the user's own data.
-- **A judge must say what it couldn't fix.** The week planner's checks catch days short of protein and dishes repeated too often, and send them back. When a tight budget still leaves a day short, the page says so.
+- **Hard limits belong in code.** On a tight budget, GPT's split of the week often left a day short of protein, and the judge's redo rounds couldn't catch up. Sharing the protein foods out in code made every day of the demo week reach 90% of its protein goal, on every run. Letting a food come back a third time in a different dish helped too. When a pantry can't reach the goal at all, the page says so.
 - **Test it as a user.** I used the app for a day as a gym-goer: groceries with prices, custom dishes, a protein shake and twenty questions to the coach. That found bugs the tests missed: a vegetarian told to swap salmon for tuna, "log a meal" still suggested after four meals, and a coach that offered to log meals it can't log. The main fixes came with new tests.
 - **Measure on held-out data.** Each model was compared with a simple baseline on data it never saw. That showed where the real gains were: photos 94.0% against 74.2%.
 - **Security is a list of small checks.** It took logins, ownership checks on every request, a limited database account and a locked-down database server.
