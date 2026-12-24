@@ -26,7 +26,7 @@
 | **Context** | Personal project, built on my own |
 | **Timeline** | May to December 2026 |
 | **What I did** | Product and design, frontend, backend, data, optimisation, machine learning, GPT features, testing, security |
-| **Scale** | A React app with 4 screens, a FastAPI backend with 9 API groups, 3 trained models (a fourth in training), GPT in 3 features for now, 84 backend tests and 6 browser tests |
+| **Scale** | A React app with 4 screens, a FastAPI backend with 9 API groups, 3 trained models (a fourth in training), GPT in 3 features for now, 85 backend tests and 7 browser tests |
 
 ## The problem
 
@@ -36,7 +36,8 @@ Calorie trackers count what you eat; budgeting apps count what you spend. Nobody
 
 - **A pantry with real prices.** Products and nutrition come from Open Food Facts, by search or barcode. Each price is the median of what shoppers recorded on Open Prices over the past year.
 - **Plan my day.** Enter calories, protein, a budget and meals per day. NutriMind picks real dishes from your pantry, like oats with skyr and a scoop of whey, lentil bolognese or tofu with rice and peas, in normal portions, and writes the shopping list. With only one or two meals a day, each plate is bigger, so the day still reaches its calories. Choose the cheapest day, or one that spends about two thirds of the budget on better food.
-- **Plan my week.** GPT splits the week into seven day briefs, the seven days are planned at the same time, and checks in code judge the week for budget, protein and variety. Code shares the protein foods out between the days, so every day can reach its protein goal. Days that fail are redone, and whatever is still wrong is shown, not hidden.
+- **Plan my week.** GPT splits the week into seven day briefs, the seven days are planned at the same time, and checks in code judge the week for budget, protein and variety. Code shares the protein foods out between the days, so every day can reach its protein goal. Days that fail are redone, and whatever is still wrong is shown, not hidden. The week is saved for its seven days, and any meal can be swapped for another one from the same week.
+- **Today at a glance:** the protein still to go, the money left, and the next planned meal, ready to log.
 - **Swaps that save.** Cheaper foods of the same kind that your diet allows, compared on the price of 100 g and the protein in it.
 - **Log a meal** from a photo, which our own model recognises, or from a food search, where our own models find the candidates and GPT re-ranks them.
 - **Ask the coach.** For now, GPT answers questions about your day, meals, spending and pantry by calling read-only tools over your own data, and cites them. It tells you that your question goes to OpenAI. Without GPT, our own trained coach answers, and our next coach is in training to replace GPT.
@@ -44,21 +45,23 @@ Calorie trackers count what you eat; budgeting apps count what you spend. Nobody
 
 ## Screenshots
 
+The pictures show a made-up person, Robin, with a sample pantry; some of its prices are samples too. GPT was switched off, so the coach here is our own trained model.
+
 | Plan a day inside your budget | Plan a week, judged by checks in code |
 |---|---|
-| ![A planned day of three meals with 179 g of protein for €8.36, and its shopping list](screenshots/plan.png) | ![A planned week and the judge's four checks, all passed](screenshots/week-plan.png) |
+| ![A planned day of three meals with 97 g of protein for €4.01, and its shopping list](screenshots/plan.png) | ![A planned week for €30.54, with a button to swap each meal, and the judge's four checks, all passed](screenshots/week-plan.png) |
 
-| Ask the coach | Pantry |
+| Swaps and the coach | Pantry |
 |---|---|
-| ![The GPT coach answering from the pantry, with its sources](screenshots/coach.png) | ![The pantry ranked by protein per euro](screenshots/pantry.png) |
+| ![Five swaps that would save €8.44, and our own coach answering how much was spent this week, with its source](screenshots/coach.png) | ![The pantry ranked by protein per euro, with prices you can change in place](screenshots/pantry.png) |
 
-| Today | On a phone |
+| Today | On a phone, light and dark |
 |---|---|
-| ![Today's protein, calories and budget](screenshots/today.png) | ![Today on a phone](screenshots/phone-today.png) |
+| ![Today: 36 g of protein to go and €4.35 left, the planned dinner ready to log, and the day's receipt](screenshots/today.png) | ![Today on a phone, in light and dark](screenshots/phone-today.png) |
 
 ## What I built
 
-- **Frontend:** React 19 and TanStack Start, with two designs side by side. The newer one has GSAP animations and a phone layout with a tab bar.
+- **Frontend:** React 19 and TanStack Start. The current design comes in light and dark, and fits small phones, with a tab bar, up to wide desktop screens. Its animations stop when the device asks for less motion. A meal gets a photo only when the photo shows every food in its name; any other meal gets a plate drawn from those foods. The first design still runs beside it.
 - **Backend:** FastAPI, SQLAlchemy and PostgreSQL. It covers accounts, per-user pantries, meal logging, barcode lookup, recommendations, analytics, the coach and the week planner.
 - **Meal planning as an optimisation problem:** OR-Tools CP-SAT chooses dishes and portion sizes. It must stay inside the budget and hit the calorie and protein targets, with no protein food twice in a day. A day is planned in about a second.
 - **GPT for now, with checks in code** (temporary: see [GPT is temporary](#gpt-is-temporary-our-own-model-is-in-training)):
@@ -76,8 +79,8 @@ Calorie trackers count what you eat; budgeting apps count what you spend. Nobody
   - a check on every request that users only reach their own data;
   - a limited database login, and an API that only answers our own site.
 - **Testing:**
-  - 84 backend tests, run against a throwaway database;
-  - 6 Playwright browser tests of the main goals: sign up, the pantry, logging a meal, planning a day and a week, and asking the coach;
+  - 85 backend tests, run against a throwaway database;
+  - 7 Playwright browser tests of the main goals: sign up, the pantry, a price change, logging a meal, planning a day and a week, and asking the coach;
   - a GPT browser test agent: given a goal in plain words, it picks one action at a time, and code checks whether the goal was met;
   - GitHub Actions runs the backend tests, the type-check, the build and the browser tests on every push;
   - a day of using the app by hand as a gym-goer (see what I learned, below).
@@ -190,7 +193,7 @@ flowchart TD
 | May 2026 | Project set up |
 | October 2026 | Backend: nutrition, recommendations, meal-plan optimisation, behaviour analytics, forecasting, gamification, coach |
 | November 2026 | Accounts, per-user pantries, barcode scanning, Open Prices, the four-screen app; three models trained and running in the app |
-| December 2026 | New design, real-price demo pantry, dish-based planner, security hardening, this showcase. Then the GPT coach with read-only tools, GPT re-ranking with a RAG evaluation, the multi-agent week planner, browser tests and CI. Our own tool-calling coach is in training |
+| December 2026 | New design, real-price demo pantry, dish-based planner, security hardening, this showcase. Then the GPT coach with read-only tools, GPT re-ranking with a RAG evaluation, the multi-agent week planner, browser tests and CI. Then a calmer design in light and dark, with saved weeks and meal swaps. Our own tool-calling coach is in training |
 
 ## About this repository
 
